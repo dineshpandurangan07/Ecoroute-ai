@@ -55,12 +55,17 @@ import {
   FileText,
   Activity,
   Layers,
+  Wrench,
+  Gauge,
+  ClipboardList,
+  AlertCircle,
+  PlusCircle,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { reports, citizens } from '@/lib/data';
 import { cn, getStatusColor, getCategoryIcon, getSeverityColor, formatNumber, timeAgo } from '@/lib/utils';
 
-type Tab = 'home' | 'report' | 'camera' | 'chat' | 'profile';
+type Tab = 'home' | 'report' | 'camera' | 'chat' | 'profile' | 'vehicle' | 'roster' | 'orders';
 type Language = 'en' | 'ta' | 'hi';
 type UserRole = 'citizen' | 'driver' | 'supervisor' | 'admin';
 
@@ -257,18 +262,31 @@ export default function CitizenApp() {
   const [authError, setAuthError] = useState('');
   const [authNotice, setAuthNotice] = useState('');
 
-  // Driver state
+  // Driver state & Supervisor Orders
   const [assignedPickups, setAssignedPickups] = useState([
     { id: 101, address: 'Anna Nagar 2nd Ave, Block B', type: 'Organic Overflow', status: 'Pending', weight: '120 kg' },
     { id: 102, address: 'Shanthi Colony Bus Stop', type: 'Hazardous Chemical', status: 'In Route', weight: '45 kg' },
     { id: 103, address: 'Koyambedu Wholesale Market', type: 'Vegetable Waste', status: 'Completed', weight: '450 kg' },
   ]);
 
-  // Supervisor state
-  const [pendingReports, setPendingReports] = useState([
-    { id: 'RPT-809', location: 'T. Nagar Commercial Hub', type: 'Plastic Waste Dump', priority: 'High', reporter: 'Priya S.' },
-    { id: 'RPT-810', location: 'Marina Beach South Gate', type: 'Medical Waste Drums', priority: 'Critical', reporter: 'Kumar M.' },
+  const [supervisorOrders, setSupervisorOrders] = useState([
+    { id: 'ORD-402', text: 'Priority reroute: Collect medical waste at Anna Nagar General Hospital immediately.', status: 'Accepted' },
+    { id: 'ORD-403', text: 'Deploy compactor to Koyambedu Vegetable Yard for 3:00 PM clearance.', status: 'Pending' },
   ]);
+
+  // Supervisor state (Driver Roster & Fleet Telemetry)
+  const [driversRoster, setDriversRoster] = useState([
+    { id: 'DRV-01', name: 'Rajesh Kumar', vehicle: 'EV Compactor VHC-004', status: 'On Shift', location: 'Anna Nagar 2nd Ave', rating: 4.9 },
+    { id: 'DRV-02', name: 'Arul Selvam', vehicle: 'EV Truck VHC-008', status: 'En Route', location: 'Shanthi Colony', rating: 4.8 },
+    { id: 'DRV-03', name: 'Vijay K.', vehicle: 'Compactor VHC-012', status: 'Idle', location: 'Depot Yard 4', rating: 4.7 },
+  ]);
+
+  const [adminDirectives, setAdminDirectives] = useState([
+    { id: 'ADM-101', text: 'Enforce zero-tolerance protocol for unsegregated hazardous waste dumps.', issuer: 'Municipal Director' },
+    { id: 'ADM-102', text: 'Deploy 4 additional compactor trucks to T. Nagar Commercial Hub for evening festival.', issuer: 'Admin Office' },
+  ]);
+
+  const [newAdminOrderInput, setNewAdminOrderInput] = useState('');
 
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'assistant'; text: string }[]>([
     { role: 'assistant', text: "Hi! I'm EcoBot 🌱 How can I help you today?" },
@@ -325,6 +343,15 @@ export default function CitizenApp() {
       setAuthError('');
       setAuthNotice('');
     }
+  };
+
+  const handleCreateAdminDirective = () => {
+    if (!newAdminOrderInput.trim()) return;
+    setAdminDirectives((prev) => [
+      { id: `ADM-${Math.floor(100 + Math.random() * 900)}`, text: newAdminOrderInput, issuer: 'System Admin' },
+      ...prev,
+    ]);
+    setNewAdminOrderInput('');
   };
 
   const handleAnalyze = () => {
@@ -428,7 +455,7 @@ export default function CitizenApp() {
       </div>
 
       {/* Phone Frame */}
-      <div className="w-80 h-[620px] border-2 border-gray-700 rounded-[36px] overflow-hidden bg-black relative shadow-2xl shadow-emerald-500/10">
+      <div className="w-80 h-[640px] border-2 border-gray-700 rounded-[36px] overflow-hidden bg-black relative shadow-2xl shadow-emerald-500/10">
         {/* Phone Notch */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-5 bg-black rounded-b-2xl z-30 flex items-center justify-center gap-1.5">
           <div className="w-1.5 h-1.5 rounded-full bg-gray-700" />
@@ -555,10 +582,128 @@ export default function CitizenApp() {
           ) : (
             /* ROLE-BASED DASHBOARDS */
             <AnimatePresence mode="wait">
-              {/* DRIVER DASHBOARD */}
-              {userRole === 'driver' && (
+              {/* UNIVERSAL REPORT WASTE TAB */}
+              {activeTab === 'report' && (
                 <motion.div
-                  key="driver-view"
+                  key="report"
+                  variants={tabVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.2 }}
+                  className="h-full overflow-y-auto pt-8 pb-20 px-4 scrollbar-none text-white"
+                >
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-white font-bold text-sm">{t.reportWaste}</h2>
+                    <span className="text-[8px] px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full font-bold uppercase">
+                      Universal Access ({userRole})
+                    </span>
+                  </div>
+
+                  {/* Image Upload */}
+                  <div className="border-2 border-dashed border-white/15 rounded-xl p-4 text-center mb-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer">
+                    <Upload className="w-6 h-6 text-white/30 mx-auto mb-1.5" />
+                    <p className="text-white/40 text-[10px]">{t.tapToUpload}</p>
+                  </div>
+
+                  {/* Category Selector */}
+                  <div className="mb-4">
+                    <p className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium">Category</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {categoryOptions.map((cat) => {
+                        const Icon = cat.icon;
+                        return (
+                          <motion.button
+                            key={cat.key}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => setSelectedCategory(cat.key)}
+                            className={cn(
+                              'flex flex-col items-center gap-1 p-2 rounded-xl border transition-all',
+                              selectedCategory === cat.key
+                                ? cat.color + ' border-current'
+                                : 'bg-white/[0.03] border-white/5 text-gray-400 hover:bg-white/[0.06]'
+                            )}
+                          >
+                            <Icon className="w-4 h-4" />
+                            <span className="text-[8px] font-medium">{cat.label}</span>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* GPS Location */}
+                  <div className="bg-white/5 rounded-xl p-3 border border-white/5 mb-4 flex items-center gap-2.5">
+                    <MapPin className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                    <div>
+                      <p className="text-emerald-400 text-[8px] font-medium">{t.gpsDetected}</p>
+                      <p className="text-white text-[10px]">Anna Nagar, Chennai</p>
+                    </div>
+                  </div>
+
+                  {/* Submit Button */}
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl py-2.5 text-[11px] font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    {t.submitReport}
+                  </motion.button>
+                </motion.div>
+              )}
+
+              {/* UNIVERSAL CAMERA TAB */}
+              {activeTab === 'camera' && (
+                <motion.div key="camera" className="h-full flex flex-col pt-8 pb-20 relative">
+                  <div className="flex-1 relative bg-gray-900 mx-2 rounded-xl overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-b from-gray-800 via-gray-900 to-black" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="relative w-36 h-36 border-2 border-emerald-400/50 rounded-xl flex items-center justify-center text-emerald-400/80 text-[10px] font-mono">
+                        AI Lens Scanning
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* UNIVERSAL CHAT TAB */}
+              {activeTab === 'chat' && (
+                <motion.div key="chat" className="h-full flex flex-col pt-8 pb-20 text-white">
+                  <div className="px-4 pb-3 border-b border-white/5 flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                      <Leaf className="w-4 h-4 text-emerald-400" />
+                    </div>
+                    <p className="text-white text-xs font-bold">EcoBot AI Assistant</p>
+                  </div>
+                  <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
+                    {chatMessages.map((msg, i) => (
+                      <div key={i} className={cn('flex', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
+                        <div className="max-w-[80%] rounded-xl px-3 py-1.5 text-[10px] bg-white/10 text-white">
+                          {msg.text}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+
+              {/* UNIVERSAL PROFILE TAB */}
+              {activeTab === 'profile' && (
+                <motion.div key="profile" className="h-full overflow-y-auto pt-8 pb-20 px-4 scrollbar-none text-white">
+                  <div className="flex flex-col items-center mb-4">
+                    <div className="w-14 h-14 rounded-full bg-emerald-500 flex items-center justify-center text-2xl mb-1">
+                      {userRole === 'driver' ? '🚛' : userRole === 'supervisor' ? '📋' : userRole === 'admin' ? '🛡️' : '👩'}
+                    </div>
+                    <h2 className="text-white font-bold text-sm capitalize">{userRole} User</h2>
+                    <p className="text-emerald-400 text-[9px] font-mono">ID: {userRole.toUpperCase()}-8042</p>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* DRIVER DASHBOARD & VEHICLE DETAILS */}
+              {userRole === 'driver' && activeTab === 'home' && (
+                <motion.div
+                  key="driver-home"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -577,34 +722,60 @@ export default function CitizenApp() {
                     </div>
                   </div>
 
-                  {/* Status Bar */}
-                  <div className="grid grid-cols-2 gap-2 mb-4">
-                    <div className="bg-white/5 p-2.5 rounded-xl border border-white/5 flex items-center gap-2">
-                      <Battery className="w-4 h-4 text-emerald-400" />
-                      <div>
+                  {/* Report Waste Quick CTA */}
+                  <button
+                    onClick={() => setActiveTab('report')}
+                    className="w-full mb-4 p-2.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Report Waste Spot (Driver Log)
+                  </button>
+
+                  {/* Vehicle Telemetry Details */}
+                  <div className="mb-4">
+                    <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium flex items-center gap-1">
+                      <Gauge className="w-3 h-3 text-blue-400" />
+                      Vehicle Telemetry (EV Compactor)
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
                         <p className="text-[8px] text-gray-400">EV Battery</p>
-                        <p className="text-xs font-bold text-emerald-400">84%</p>
+                        <p className="text-xs font-bold text-emerald-400">84% (Charge OK)</p>
                       </div>
-                    </div>
-                    <div className="bg-white/5 p-2.5 rounded-xl border border-white/5 flex items-center gap-2">
-                      <Activity className="w-4 h-4 text-cyan-400" />
-                      <div>
-                        <p className="text-[8px] text-gray-400">Shift Progress</p>
-                        <p className="text-xs font-bold text-cyan-400">3 / 5 Pickups</p>
+                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+                        <p className="text-[8px] text-gray-400">Hydraulic Pressure</p>
+                        <p className="text-xs font-bold text-cyan-400">2,400 PSI</p>
+                      </div>
+                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+                        <p className="text-[8px] text-gray-400">Tire Pressure</p>
+                        <p className="text-xs font-bold text-gray-200">35 PSI (Optimal)</p>
+                      </div>
+                      <div className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+                        <p className="text-[8px] text-gray-400">Next Service</p>
+                        <p className="text-xs font-bold text-amber-400">In 420 km</p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Route Map CTA */}
-                  <div className="bg-gradient-to-r from-blue-600/30 to-indigo-600/30 border border-blue-500/30 rounded-xl p-3 mb-4 flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-white">AI Route Optimization</p>
-                      <p className="text-[9px] text-blue-300">Fastest route to 4th Block Waste Bin</p>
+                  {/* Supervisor Commands Feed */}
+                  <div className="mb-4">
+                    <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium flex items-center gap-1">
+                      <ClipboardList className="w-3 h-3 text-amber-400" />
+                      Supervisor Orders
+                    </h3>
+                    <div className="space-y-2">
+                      {supervisorOrders.map((ord) => (
+                        <div key={ord.id} className="bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-[9px] font-bold text-amber-400">{ord.id}</span>
+                            <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium">
+                              {ord.status}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-gray-200">{ord.text}</p>
+                        </div>
+                      ))}
                     </div>
-                    <button className="px-3 py-1.5 bg-blue-500 text-white rounded-lg text-[10px] font-bold flex items-center gap-1">
-                      <Navigation className="w-3 h-3" />
-                      GPS
-                    </button>
                   </div>
 
                   {/* Assigned Pickups */}
@@ -627,20 +798,7 @@ export default function CitizenApp() {
                             {pickup.status}
                           </span>
                         </div>
-                        <p className="text-[9px] text-gray-400">{pickup.type} · Est. Weight: {pickup.weight}</p>
-                        {pickup.status !== 'Completed' && (
-                          <button
-                            onClick={() =>
-                              setAssignedPickups((prev) =>
-                                prev.map((p) => (p.id === pickup.id ? { ...p, status: 'Completed' } : p))
-                              )
-                            }
-                            className="mt-2 w-full py-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1"
-                          >
-                            <Check className="w-3 h-3" />
-                            Mark Collected
-                          </button>
-                        )}
+                        <p className="text-[9px] text-gray-400">{pickup.type} · Weight: {pickup.weight}</p>
                       </div>
                     ))}
                   </div>
@@ -648,9 +806,9 @@ export default function CitizenApp() {
               )}
 
               {/* SUPERVISOR DASHBOARD */}
-              {userRole === 'supervisor' && (
+              {userRole === 'supervisor' && activeTab === 'home' && (
                 <motion.div
-                  key="supervisor-view"
+                  key="supervisor-home"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -669,52 +827,61 @@ export default function CitizenApp() {
                     </div>
                   </div>
 
-                  {/* Ward Stats */}
-                  <div className="grid grid-cols-3 gap-2 mb-4">
-                    <div className="bg-white/5 p-2 rounded-xl border border-white/5 text-center">
-                      <p className="text-amber-400 font-bold text-sm">18</p>
-                      <p className="text-[8px] text-gray-400">Active Drivers</p>
-                    </div>
-                    <div className="bg-white/5 p-2 rounded-xl border border-white/5 text-center">
-                      <p className="text-emerald-400 font-bold text-sm">94%</p>
-                      <p className="text-[8px] text-gray-400">Resolution</p>
-                    </div>
-                    <div className="bg-white/5 p-2 rounded-xl border border-white/5 text-center">
-                      <p className="text-red-400 font-bold text-sm">2</p>
-                      <p className="text-[8px] text-gray-400">Critical Alerts</p>
+                  {/* Report Waste Quick CTA */}
+                  <button
+                    onClick={() => setActiveTab('report')}
+                    className="w-full mb-4 p-2.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Report Waste Spot (Supervisor Log)
+                  </button>
+
+                  {/* All Drivers Details */}
+                  <div className="mb-4">
+                    <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium flex items-center gap-1">
+                      <Users className="w-3 h-3 text-amber-400" />
+                      All Driver Details & Roster
+                    </h3>
+                    <div className="space-y-2">
+                      {driversRoster.map((drv) => (
+                        <div key={drv.id} className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+                          <div className="flex justify-between items-center mb-1">
+                            <p className="text-xs font-bold text-white">{drv.name}</p>
+                            <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">
+                              {drv.status}
+                            </span>
+                          </div>
+                          <p className="text-[9px] text-gray-400">{drv.vehicle} · Location: {drv.location}</p>
+                        </div>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Dispatch Approvals */}
-                  <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium">Pending Dispatches</h3>
-                  <div className="space-y-2 mb-4">
-                    {pendingReports.map((rpt) => (
-                      <div key={rpt.id} className="bg-white/5 p-3 rounded-xl border border-white/5">
-                        <div className="flex justify-between items-start mb-1">
-                          <p className="text-xs font-bold text-white">{rpt.location}</p>
-                          <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">
-                            {rpt.priority}
-                          </span>
+                  {/* Admin Directives Received */}
+                  <div className="mb-4">
+                    <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium flex items-center gap-1">
+                      <Shield className="w-3 h-3 text-purple-400" />
+                      Admin Orders Followed
+                    </h3>
+                    <div className="space-y-2">
+                      {adminDirectives.map((dir) => (
+                        <div key={dir.id} className="bg-purple-500/10 border border-purple-500/20 p-2.5 rounded-xl">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-[9px] font-bold text-purple-400">{dir.id}</span>
+                            <span className="text-[8px] text-purple-300 font-mono">From: {dir.issuer}</span>
+                          </div>
+                          <p className="text-[10px] text-gray-200">{dir.text}</p>
                         </div>
-                        <p className="text-[9px] text-gray-400">{rpt.type} · Reported by {rpt.reporter}</p>
-                        <div className="flex gap-2 mt-2">
-                          <button
-                            onClick={() => setPendingReports((prev) => prev.filter((p) => p.id !== rpt.id))}
-                            className="flex-1 py-1 bg-amber-500 text-black rounded-lg text-[9px] font-bold"
-                          >
-                            Approve Dispatch
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </motion.div>
               )}
 
               {/* ADMIN DASHBOARD */}
-              {userRole === 'admin' && (
+              {userRole === 'admin' && activeTab === 'home' && (
                 <motion.div
-                  key="admin-view"
+                  key="admin-home"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -733,229 +900,112 @@ export default function CitizenApp() {
                     </div>
                   </div>
 
-                  {/* System Telemetry */}
-                  <div className="bg-gradient-to-br from-purple-500/10 to-indigo-500/10 p-3 rounded-2xl border border-purple-500/20 mb-4">
-                    <p className="text-[9px] text-purple-300 uppercase tracking-widest font-bold mb-2">City Health Metric</p>
-                    <div className="flex items-end justify-between">
-                      <div>
-                        <p className="text-2xl font-bold text-white">92 / 100</p>
-                        <p className="text-[9px] text-emerald-400">Optimal Sanitation Index</p>
-                      </div>
-                      <Radio className="w-6 h-6 text-purple-400 animate-pulse" />
-                    </div>
+                  {/* Report Waste Quick CTA */}
+                  <button
+                    onClick={() => setActiveTab('report')}
+                    className="w-full mb-4 p-2.5 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    Report Waste Spot (Admin Inspection)
+                  </button>
+
+                  {/* Create Admin Directive / Order */}
+                  <div className="mb-4 bg-purple-500/10 border border-purple-500/20 p-3 rounded-2xl">
+                    <p className="text-[10px] text-purple-300 uppercase tracking-widest font-bold mb-1.5">Issue Admin Order to City</p>
+                    <input
+                      type="text"
+                      value={newAdminOrderInput}
+                      onChange={(e) => setNewAdminOrderInput(e.target.value)}
+                      placeholder="e.g. Deploy 2 compactors to Zone 4"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-gray-500 mb-2 focus:outline-none focus:border-purple-500"
+                    />
+                    <button
+                      onClick={handleCreateAdminDirective}
+                      className="w-full py-1.5 bg-purple-500 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1 shadow-lg shadow-purple-500/20"
+                    >
+                      Publish Admin Order
+                    </button>
                   </div>
 
-                  <div className="space-y-2 mb-4">
-                    <div className="bg-white/5 p-2.5 rounded-xl border border-white/5 flex justify-between items-center">
-                      <div>
-                        <p className="text-xs font-bold text-white">Smart Bins Active</p>
-                        <p className="text-[9px] text-gray-400">1,240 Online Telemetry Sensors</p>
-                      </div>
-                      <span className="text-xs font-bold text-emerald-400">99.2%</span>
-                    </div>
-                    <div className="bg-white/5 p-2.5 rounded-xl border border-white/5 flex justify-between items-center">
-                      <div>
-                        <p className="text-xs font-bold text-white">Compactor Fleet</p>
-                        <p className="text-[9px] text-gray-400">45 EV Trucks Active</p>
-                      </div>
-                      <span className="text-xs font-bold text-blue-400">100%</span>
+                  {/* Active Admin Directives */}
+                  <div className="mb-4">
+                    <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium">Published Directives</h3>
+                    <div className="space-y-2">
+                      {adminDirectives.map((dir) => (
+                        <div key={dir.id} className="bg-white/5 p-2.5 rounded-xl border border-white/5">
+                          <div className="flex justify-between items-center mb-1">
+                            <span className="text-[9px] font-bold text-purple-400">{dir.id}</span>
+                            <span className="text-[8px] text-gray-400">{dir.issuer}</span>
+                          </div>
+                          <p className="text-[10px] text-gray-200">{dir.text}</p>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </motion.div>
               )}
 
-              {/* CITIZEN DASHBOARD */}
-              {userRole === 'citizen' && (
-                <>
-                  {activeTab === 'home' && (
-                    <motion.div
-                      key="home"
-                      variants={tabVariants}
-                      initial="enter"
-                      animate="center"
-                      exit="exit"
-                      transition={{ duration: 0.2 }}
-                      className="h-full overflow-y-auto pt-8 pb-20 px-4 scrollbar-none"
-                    >
-                      {/* Welcome */}
-                      <div className="flex items-center justify-between mb-4">
-                        <div>
-                          <p className="text-[10px] text-gray-400">{t.home}</p>
-                          <h2 className="text-white font-bold text-sm">{t.hello}, Priya!</h2>
-                        </div>
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg">
-                          👩
-                        </div>
-                      </div>
+              {/* CITIZEN HOME TAB */}
+              {userRole === 'citizen' && activeTab === 'home' && (
+                <motion.div
+                  key="citizen-home"
+                  variants={tabVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  transition={{ duration: 0.2 }}
+                  className="h-full overflow-y-auto pt-8 pb-20 px-4 scrollbar-none text-white"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <p className="text-[10px] text-gray-400">{t.home}</p>
+                      <h2 className="text-white font-bold text-sm">{t.hello}, Priya!</h2>
+                    </div>
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg">
+                      👩
+                    </div>
+                  </div>
 
-                      {/* Report Waste Button */}
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => setActiveTab('report')}
-                        className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl p-4 flex items-center gap-3 mb-4 shadow-lg shadow-emerald-500/20"
-                      >
-                        <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                          <Camera className="w-5 h-5 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <p className="text-white font-bold text-sm">{t.reportWaste}</p>
-                          <p className="text-white/70 text-[10px]">AI-powered analysis</p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-white/50 ml-auto" />
-                      </motion.button>
+                  {/* Report Waste Button */}
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setActiveTab('report')}
+                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl p-4 flex items-center gap-3 mb-4 shadow-lg shadow-emerald-500/20"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                      <Camera className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-white font-bold text-sm">{t.reportWaste}</p>
+                      <p className="text-white/70 text-[10px]">AI-powered analysis</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-white/50 ml-auto" />
+                  </motion.button>
 
-                      {/* Quick Stats */}
-                      <div className="mb-4">
-                        <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium">{t.quickStats}</h3>
-                        <div className="grid grid-cols-3 gap-2">
-                          <div className="bg-white/5 rounded-xl p-2.5 text-center border border-white/5">
-                            <p className="text-emerald-400 font-bold text-base">{citizen.reportsCount}</p>
-                            <p className="text-gray-500 text-[8px] mt-0.5">{t.reportsFiled}</p>
-                          </div>
-                          <div className="bg-white/5 rounded-xl p-2.5 text-center border border-white/5">
-                            <p className="text-amber-400 font-bold text-base">{formatNumber(citizen.ecoCoins)}</p>
-                            <p className="text-gray-500 text-[8px] mt-0.5">{t.ecoCoins}</p>
-                          </div>
-                          <div className="bg-white/5 rounded-xl p-2.5 text-center border border-white/5">
-                            <p className="text-purple-400 font-bold text-base">#{citizen.rank}</p>
-                            <p className="text-gray-500 text-[8px] mt-0.5">{t.rank}</p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Recent Reports */}
-                      <div className="mb-4">
-                        <h3 className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium">{t.recentReports}</h3>
-                        <div className="space-y-2">
-                          {recentReports.map((report) => (
-                            <motion.div
-                              key={report.id}
-                              initial={{ opacity: 0, x: -8 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              className="bg-white/5 rounded-xl p-3 border border-white/5"
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <span className="text-base mt-0.5">{getCategoryIcon(report.category)}</span>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-white text-[11px] font-medium truncate">{report.title}</p>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <span className={cn('text-[8px] px-1.5 py-0.5 rounded-full font-medium capitalize', getStatusColor(report.status))}>
-                                      {report.status.replace('_', ' ')}
-                                    </span>
-                                    <span className="text-gray-500 text-[8px]">{timeAgo(report.reportedAt)}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </motion.div>
-                          ))}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeTab === 'report' && (
-                    <motion.div
-                      key="report"
-                      variants={tabVariants}
-                      initial="enter"
-                      animate="center"
-                      exit="exit"
-                      transition={{ duration: 0.2 }}
-                      className="h-full overflow-y-auto pt-8 pb-20 px-4 scrollbar-none"
-                    >
-                      <h2 className="text-white font-bold text-sm mb-4">{t.reportWaste}</h2>
-
-                      {/* Image Upload */}
-                      <div className="border-2 border-dashed border-white/15 rounded-xl p-4 text-center mb-4 bg-white/[0.02] hover:bg-white/[0.04] transition-colors cursor-pointer">
-                        <Upload className="w-6 h-6 text-white/30 mx-auto mb-1.5" />
-                        <p className="text-white/40 text-[10px]">{t.tapToUpload}</p>
-                      </div>
-
-                      {/* Category Selector */}
-                      <div className="mb-4">
-                        <p className="text-white/60 text-[10px] uppercase tracking-wider mb-2 font-medium">Category</p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {categoryOptions.map((cat) => {
-                            const Icon = cat.icon;
-                            return (
-                              <motion.button
-                                key={cat.key}
-                                whileTap={{ scale: 0.95 }}
-                                onClick={() => setSelectedCategory(cat.key)}
-                                className={cn(
-                                  'flex flex-col items-center gap-1 p-2 rounded-xl border transition-all',
-                                  selectedCategory === cat.key
-                                    ? cat.color + ' border-current'
-                                    : 'bg-white/[0.03] border-white/5 text-gray-400 hover:bg-white/[0.06]'
-                                )}
-                              >
-                                <Icon className="w-4 h-4" />
-                                <span className="text-[8px] font-medium">{cat.label}</span>
-                              </motion.button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Submit Button */}
-                      <motion.button
-                        whileTap={{ scale: 0.97 }}
-                        className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl py-2.5 text-[11px] font-bold flex items-center justify-center gap-2"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        {t.submitReport}
-                      </motion.button>
-                    </motion.div>
-                  )}
-
-                  {activeTab === 'camera' && (
-                    <motion.div key="camera" className="h-full flex flex-col pt-8 pb-20 relative">
-                      <div className="flex-1 relative bg-gray-900 mx-2 rounded-xl overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-b from-gray-800 via-gray-900 to-black" />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="relative w-36 h-36 border-2 border-emerald-400/50 rounded-xl" />
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeTab === 'chat' && (
-                    <motion.div key="chat" className="h-full flex flex-col pt-8 pb-20">
-                      <div className="px-4 pb-3 border-b border-white/5 flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center">
-                          <Leaf className="w-4 h-4 text-emerald-400" />
-                        </div>
-                        <p className="text-white text-xs font-bold">EcoBot AI</p>
-                      </div>
-                      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-2">
-                        {chatMessages.map((msg, i) => (
-                          <div key={i} className={cn('flex', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
-                            <div className="max-w-[80%] rounded-xl px-3 py-1.5 text-[10px] bg-white/10 text-white">
-                              {msg.text}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-
-                  {activeTab === 'profile' && (
-                    <motion.div key="profile" className="h-full overflow-y-auto pt-8 pb-20 px-4 scrollbar-none">
-                      <div className="flex flex-col items-center mb-4">
-                        <div className="w-14 h-14 rounded-full bg-emerald-500 flex items-center justify-center text-2xl mb-1">👩</div>
-                        <h2 className="text-white font-bold text-sm">{citizen.name}</h2>
-                      </div>
-                    </motion.div>
-                  )}
-                </>
+                  {/* Quick Stats */}
+                  <div className="grid grid-cols-3 gap-2 mb-4">
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center border border-white/5">
+                      <p className="text-emerald-400 font-bold text-base">{citizen.reportsCount}</p>
+                      <p className="text-gray-500 text-[8px] mt-0.5">{t.reportsFiled}</p>
+                    </div>
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center border border-white/5">
+                      <p className="text-amber-400 font-bold text-base">{formatNumber(citizen.ecoCoins)}</p>
+                      <p className="text-gray-500 text-[8px] mt-0.5">{t.ecoCoins}</p>
+                    </div>
+                    <div className="bg-white/5 rounded-xl p-2.5 text-center border border-white/5">
+                      <p className="text-purple-400 font-bold text-base">#{citizen.rank}</p>
+                      <p className="text-gray-500 text-[8px] mt-0.5">{t.rank}</p>
+                    </div>
+                  </div>
+                </motion.div>
               )}
             </AnimatePresence>
           )}
         </div>
 
-        {/* Tab Bar (Always accessible when authenticated) */}
-        {isAuthenticated && userRole === 'citizen' && (
+        {/* Tab Bar (Universal Access for All Authenticated Users) */}
+        {isAuthenticated && (
           <div className="absolute bottom-0 left-0 right-0 h-[56px] bg-black/90 backdrop-blur-xl border-t border-white/5 flex items-center justify-around px-2 z-20">
             {[
               { key: 'home' as Tab, icon: Home, label: t.home },
@@ -983,7 +1033,7 @@ export default function CitizenApp() {
         )}
       </div>
 
-      <p className="text-gray-500 text-xs mt-3">EcoRoute AI · Citizen & Municipal Mobile App</p>
+      <p className="text-gray-500 text-xs mt-3">EcoRoute AI · Universal Access Municipal Mobile App</p>
     </div>
   );
 }
