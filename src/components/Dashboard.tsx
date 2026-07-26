@@ -190,7 +190,7 @@ export default function Dashboard() {
     { icon: '📋', label: 'Report Waste', color: '#00d4aa' },
     { icon: '🗺️', label: 'View Map', color: '#7c3aed' },
     { icon: '🚛', label: 'Fleet Tracking', color: '#06b6d4' },
-    { icon: '📊', label: 'Analytics', color: '#f59e0b' },
+    { icon: '🌿', label: 'Sustainability', color: '#10b981' },
   ];
 
   const pieData = [
