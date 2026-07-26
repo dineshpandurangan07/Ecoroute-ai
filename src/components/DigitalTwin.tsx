@@ -323,7 +323,7 @@ export default function DigitalTwin() {
   const fillingCount = bins.filter(b => b.status === 'filling').length;
 
   return (
-    <div className="relative w-full h-full bg-[#050a14] overflow-hidden font-sans">
+    <div className="relative w-full min-h-[650px] h-[calc(100vh-100px)] rounded-2xl border border-cyan-500/20 bg-[#050a14] overflow-hidden font-sans shadow-2xl">
       {/* Ambient background grid */}
       <div className="absolute inset-0 pointer-events-none" style={{
         backgroundImage: 'linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px)',
