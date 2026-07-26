@@ -4,19 +4,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   LayoutDashboard,
   AlertTriangle,
-  Bot,
-  Activity,
   Map,
   Truck,
-  Route,
-  Brain,
   Leaf,
   Trophy,
-  Siren,
-  BarChart3,
   Bell,
   Shield,
-  Box,
   Play,
   ChevronLeft,
   ChevronRight,
@@ -47,19 +40,12 @@ interface NavItem {
 const navItems: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'report-waste', label: 'Report Waste', icon: AlertTriangle, color: '#f59e0b' },
-  { id: 'ecobot-ai', label: 'EcoBot AI', icon: Bot, color: '#8b5cf6' },
-  { id: 'live-dashboard', label: 'Live Dashboard', icon: Activity, color: '#ef4444' },
   { id: 'gis-map', label: 'GIS Map', icon: Map, color: '#3b82f6' },
   { id: 'fleet-management', label: 'Fleet Management', icon: Truck, color: '#06b6d4' },
-  { id: 'route-optimization', label: 'Route Optimization', icon: Route, color: '#10b981' },
-  { id: 'predictive-analytics', label: 'Predictive Analytics', icon: Brain, color: '#ec4899' },
   { id: 'sustainability', label: 'Sustainability', icon: Leaf, color: '#22c55e' },
   { id: 'gamification', label: 'Gamification', icon: Trophy, color: '#eab308' },
-  { id: 'emergency', label: 'Emergency', icon: Siren, color: '#ef4444' },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, color: '#6366f1' },
   { id: 'notifications', label: 'Notifications', icon: Bell, color: '#f97316', badge: 5 },
   { id: 'admin-panel', label: 'Admin Panel', icon: Shield, color: '#64748b' },
-  { id: 'digital-twin', label: 'Digital Twin', icon: Box, color: '#0ea5e9' },
   { id: 'demo-mode', label: 'Demo Mode', icon: Play, color: '#a855f7' },
 ];
 
@@ -115,9 +101,8 @@ export default function Sidebar({
   });
 
   const sectionGroups = [
-    { label: 'Overview', items: updatedNavItems.filter((i) => ['dashboard', 'live-dashboard', 'analytics'].includes(i.id)) },
-    { label: 'Operations', items: updatedNavItems.filter((i) => ['report-waste', 'gis-map', 'fleet-management', 'route-optimization', 'emergency'].includes(i.id)) },
-    { label: 'Intelligence', items: updatedNavItems.filter((i) => ['ecobot-ai', 'predictive-analytics', 'digital-twin'].includes(i.id)) },
+    { label: 'Overview', items: updatedNavItems.filter((i) => ['dashboard'].includes(i.id)) },
+    { label: 'Operations', items: updatedNavItems.filter((i) => ['report-waste', 'gis-map', 'fleet-management'].includes(i.id)) },
     { label: 'Engagement', items: updatedNavItems.filter((i) => ['sustainability', 'gamification', 'notifications'].includes(i.id)) },
     { label: 'System', items: updatedNavItems.filter((i) => ['admin-panel', 'demo-mode'].includes(i.id)) },
   ];

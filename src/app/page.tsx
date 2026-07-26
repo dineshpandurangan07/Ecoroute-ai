@@ -4,36 +4,23 @@ import { useState, useCallback } from 'react';
 import Sidebar from '@/components/Sidebar';
 import Dashboard from '@/components/Dashboard';
 import CitizenApp from '@/components/CitizenApp';
-import EcoBot from '@/components/EcoBot';
 import GISMap from '@/components/GISMap';
 import FleetManagement from '@/components/FleetManagement';
-import RouteOptimization from '@/components/RouteOptimization';
-import PredictiveAnalytics from '@/components/PredictiveAnalytics';
 import Sustainability from '@/components/Sustainability';
 import Gamification from '@/components/Gamification';
-import EmergencyResponse from '@/components/EmergencyResponse';
-import MunicipalityAnalytics from '@/components/MunicipalityAnalytics';
 import Notifications from '@/components/Notifications';
 import AdminPanel from '@/components/AdminPanel';
-import DigitalTwin from '@/components/DigitalTwin';
 import DemoMode from '@/components/DemoMode';
 
 const screens: Record<string, React.ComponentType> = {
   dashboard: Dashboard,
   'report-waste': CitizenApp,
-  'ecobot-ai': EcoBot,
-  'live-dashboard': Dashboard,
   'gis-map': GISMap,
   'fleet-management': FleetManagement,
-  'route-optimization': RouteOptimization,
-  'predictive-analytics': PredictiveAnalytics,
   sustainability: Sustainability,
   gamification: Gamification,
-  emergency: EmergencyResponse,
-  analytics: MunicipalityAnalytics,
   notifications: Notifications,
   'admin-panel': AdminPanel,
-  'digital-twin': DigitalTwin,
   'demo-mode': DemoMode,
 };
 
